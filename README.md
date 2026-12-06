@@ -1,5 +1,28 @@
 # Claude Desktop CentOS 8 離線安裝與打包
 
+## 6.28899.6 測試版與安裝
+
+在 CentOS 8 相容的 EDA 測試機，6.28899.6 修正版已開啟主畫面及 Gateway 設定畫面；測試使用佔位 Gateway，**尚未驗證此版本對實際內網模型發送對話**。下方第 2 至 4 節的 GitHub 加密分割檔仍是 **5.11492.5**，不要將它們誤認為新版。6.28899.6 安裝包尚未上傳，以下適用於已取得新版安裝包的人。
+
+新版離線包包含應用 Flatpak、Freedesktop 26.08 runtime、Claude Code 2.1.330 對話元件及安裝腳本，不包含真實 Gateway 網址或金鑰。目標機先備妥 `flatpak`、`zstd`、`tar` 和 `sha256sum`，在有圖形桌面的 x86_64 一般使用者帳號執行：
+
+```bash
+mkdir -p claude-desktop-6.28899.6
+tar -xf claude-desktop-6.28899.6-offline.tar -C claude-desktop-6.28899.6
+cd claude-desktop-6.28899.6
+bash install-and-open.sh
+```
+
+安裝腳本會驗證對話元件的 SHA-256、安裝兩個 Flatpak、安放對話元件並以 Gateway 模式開啟程式。首次開啟的 `127.0.0.1:18777` 與測試金鑰是佔位值，請在 **Open Setup → Connection → Gateway** 換成實際服務、認證方式、金鑰與模型，再測試連線。目標機須能連到該內網服務。
+
+這個腳本用於**全新安裝**：偵測到既有第三方設定時會停止，避免覆寫；已有設定的使用者應先備份，再規劃升級，勿直接刪除原有設定。重新啟動時可用：
+
+```bash
+flatpak run --env=ZYPAK_ZYGOTE_STRATEGY_SPAWN=0 com.anthropic.ClaudeDesktop --disable-gpu
+```
+
+新版測試將 zypak 的 zygote 訊息緩衝上限由 12,288 擴大至 131,072 bytes，以處理新版 Electron 啟動訊息。`build/zypak-sandbox` 是測試用 x86_64 修正版，基於 [zypak](https://github.com/refi64/zypak) commit `693a71c5ffa80ec9c9ce2ae03b1ccc493c698e53`；SHA-256 為 `10ca82214f45d64ce2b32d6e7dbc1aeb1829296f24071a4588c46fad94dcb570`，授權見 `build/zypak-LICENSE`。Docker 建置流程已加入該元件與啟動環境設定，**修改後的完整 Docker 重建尚未驗證**，未來下載新版後仍須在目標環境測試。
+
 這個專案記錄如何把 Claude Desktop 封裝為 x86_64 Flatpak，供無法直接連外的 CentOS 8 相容桌面環境使用。應用程式使用 Flatpak 內的 Freedesktop 26.08 執行環境，避免直接依賴 CentOS 8 的舊版 glibc。這是**非官方 Flatpak 封裝**，不包含系統 Flatpak RPM、模型服務或正式 API 金鑰。
 
 目前封裝使用 Claude Desktop Debian 版 **5.11492.5**、Freedesktop Platform **26.08**、Electron2 BaseApp **26.08**。一台測試機與一台離線 CentOS 8 相容機器已開啟介面；後者補上 Desktop 指定的 Claude Code **2.1.325** 元件後，已透過內網 Gateway 完成一筆 Desktop 對話。不同系統、桌面、Gateway 和模型仍須各自驗證。

@@ -15,6 +15,7 @@ dpkg-deb -x "$DEB_FILE" unpacked
 [ -f unpacked/usr/lib/claude-desktop/resources/app.asar ] || { echo 'Upstream application layout changed' >&2; exit 1; }
 tar -xf reference.tar -C package-reference
 cp -a base-checkout/files/. claude-build/files/
+install -m 755 /opt/claude-build/zypak-sandbox claude-build/files/bin/zypak-sandbox
 mkdir -p claude-build/files/lib/claude-desktop
 cp -a unpacked/usr/lib/claude-desktop/. claude-build/files/lib/claude-desktop/
 mkdir -p claude-build/files/bin claude-build/files/share/applications claude-build/files/share/metainfo claude-build/files/share/icons/hicolor/256x256/apps
@@ -31,7 +32,7 @@ sdk=org.freedesktop.Sdk/x86_64/26.08
 [Instance]
 devel=true
 META
-flatpak build-finish --command=claude-desktop --share=ipc --share=network --socket=fallback-x11 --socket=wayland --socket=pulseaudio --device=dri --talk-name=org.freedesktop.Notifications --talk-name=org.kde.StatusNotifierWatcher --talk-name=org.freedesktop.secrets claude-build
+flatpak build-finish --command=claude-desktop --env=ZYPAK_ZYGOTE_STRATEGY_SPAWN=0 --share=ipc --share=network --socket=fallback-x11 --socket=wayland --socket=pulseaudio --device=dri --talk-name=org.freedesktop.Notifications --talk-name=org.kde.StatusNotifierWatcher --talk-name=org.freedesktop.secrets claude-build
 if [ "${FLATPAK_EXPORT_UNSANDBOXED:-0}" = 1 ]; then
   # The icon validator runs within Docker when nested bubblewrap is unavailable.
   flatpak build-export --disable-sandbox app-repo claude-build stable
