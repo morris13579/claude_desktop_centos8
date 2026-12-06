@@ -228,6 +228,8 @@ docker run --rm --platform linux/amd64 `
   claude-desktop-builder
 ```
 
+若要指定仍存在於官方 APT 套件庫的版本，例如 `6.28899.6`，在 `docker run` 中加入環境變數 `-e CLAUDE_DESKTOP_VERSION=6.28899.6`。不設定時仍下載最新版；若指定版本已被官方移除，建置會失敗。修改建置腳本後需重新執行 `docker build`，既有映像檔不會自動更新。
+
 產物包含 `claude-desktop-offline.tar`、`SHA256SUMS` 和 `BUILD-INFO.txt`。tar 包含 Desktop、runtime、對應 Claude Code 元件、修正版啟動設定及全新安裝腳本；不包含系統 Flatpak RPM。檢查雜湊後將 tar 傳到目標機、解壓並執行 `bash install-and-open.sh`。產物未加密，如需放在公開位置必須另行加密。此安裝腳本會拒絕覆寫既有第三方設定，尚不是現有安裝的升級程序。
 
 如果使用 Portainer，建置容器時可將一個專用 volume 掛到 `/output`，並將 restart policy 設為 `None`；容器結束後產物仍保留在 volume。可從 Docker 主機用 `docker cp <已停止的容器名稱>:/output/<產物目錄> ./` 複製出來。重新啟動該容器會再次查詢並封裝當時可取得的最新版；請確認新的執行以 exit code 0 結束。容器內執行的 `flatpak build-export --disable-sandbox` 只關閉容器內圖示驗證程序的巢狀沙箱，並不改變產物執行時的 Flatpak 沙箱。

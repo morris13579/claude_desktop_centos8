@@ -5,13 +5,22 @@ set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-echo 'Downloading the latest official Claude Desktop from the signed Anthropic APT repository.'
+requested_version=${CLAUDE_DESKTOP_VERSION:-}
+if [ -n "$requested_version" ]; then
+  [[ "$requested_version" =~ ^[A-Za-z0-9.+~:-]+$ ]] || { echo 'Invalid requested package version' >&2; exit 1; }
+  package="claude-desktop:amd64=$requested_version"
+  echo "Downloading Claude Desktop $requested_version from the signed Anthropic APT repository."
+else
+  package=claude-desktop:amd64
+  echo 'Downloading the latest official Claude Desktop from the signed Anthropic APT repository.'
+fi
 apt-get update
-apt-get download claude-desktop:amd64
+apt-get download "$package"
 mapfile -t packages < <(find . -maxdepth 1 -type f -name 'claude-desktop_*_amd64.deb')
 [ "${#packages[@]}" -eq 1 ] || { echo 'Expected exactly one downloaded package' >&2; exit 1; }
 export DEB_FILE="${packages[0]}"
 version=$(dpkg-deb -f "$DEB_FILE" Version)
+[[ -z "$requested_version" || "$version" == "$requested_version" ]] || { echo 'Downloaded package version does not match request' >&2; exit 1; }
 [[ "$version" =~ ^[A-Za-z0-9.+~:-]+$ ]] || { echo 'Invalid package version' >&2; exit 1; }
 sha256sum "$DEB_FILE"
 echo 'Installing runtime, SDK and Electron BaseApp from Flathub.'
